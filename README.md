@@ -1,5 +1,5 @@
 # Aksorn Senior Backend Engineer assessment
-
+set up done starting
 ## Assignment overview
 
 Build part of a fictional course-progress service in Go. The exercise assesses business-rule correctness, testing, and engineering judgment. Your work will not be incorporated into Aksorn products.
