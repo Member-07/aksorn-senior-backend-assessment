@@ -9,11 +9,16 @@ import (
 
 // Repository stores attempts only; it does not calculate progress or deduplicate IDs.
 // Each operation is one SQL statement. Multiple calls are not a transaction.
-type Repository struct{ pool *pgxpool.Pool }
+type Repository interface {
+	Add(ctx context.Context, attempt Attempt) error
+	List(ctx context.Context, learnerID, courseID string) ([]Attempt, error)
+}
 
-func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
+type repository struct{ pool *pgxpool.Pool }
 
-func (r *Repository) Add(ctx context.Context, attempt Attempt) error {
+func NewRepository(pool *pgxpool.Pool) Repository { return &repository{pool: pool} }
+
+func (r *repository) Add(ctx context.Context, attempt Attempt) error {
 	_, err := r.pool.Exec(
 		ctx,
 		`INSERT INTO attempts (attempt_id, learner_id, course_id, lesson_id, score)
@@ -31,7 +36,7 @@ func (r *Repository) Add(ctx context.Context, attempt Attempt) error {
 	return nil
 }
 
-func (r *Repository) List(ctx context.Context, learnerID, courseID string) ([]Attempt, error) {
+func (r *repository) List(ctx context.Context, learnerID, courseID string) ([]Attempt, error) {
 	rows, err := r.pool.Query(ctx, `SELECT attempt_id, learner_id, course_id, lesson_id, score
  FROM attempts WHERE learner_id = $1 AND course_id = $2 ORDER BY id`, learnerID, courseID)
 	if err != nil {
